@@ -121,6 +121,7 @@ def run_calculation(request: schema.ObservationRequest) -> schema.ObservationRes
             elevation=env.location.elevation_m,
             zodiacal_share=env.zodiacal_share,
             moon_scale=env.moon_scale, moon_extinction_coeff=env.moon_extinction_coeff,
+            van_rhijn_share=env.van_rhijn_share,
             geometry=geometry
         )
     else:
@@ -128,7 +129,8 @@ def run_calculation(request: schema.ObservationRequest) -> schema.ObservationRes
         # the actual moonless sky whether or not lunar scattering is being
         # modelled, so it applies here too — see moon.apply_zodiacal_baseline.
         mu_sky = moon.apply_zodiacal_baseline(
-            env.mu_dark, tgt.ra, tgt.dec, env.zodiacal_share
+            env.mu_dark, tgt.ra, tgt.dec, env.zodiacal_share,
+            moon.van_rhijn_factor(z_target_safe, env.extinction_coeff, env.van_rhijn_share)
         )
 
     eff_area = float(physics.calculate_effective_area(

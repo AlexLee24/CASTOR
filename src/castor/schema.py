@@ -226,6 +226,19 @@ class EnvironmentCondition(StrictModel):
             "existed. Site-specific and rarely known; see validation/QUESTIONS.md 9 and 10."
         )
     )
+    van_rhijn_share: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        allow_inf_nan=False,
+        description=(
+            "Fraction of the local moonless sky (airglow and light pollution, not the zodiacal part) that "
+            "brightens toward the horizon as Krisciunas & Schaefer (1991) eq. 2: X 10^(-0.4 k (X-1)) with "
+            "X = (1 - 0.96 sin^2 Z)^-1/2, van Rhijn's thin-layer path length. When set, mu_dark is the zenith "
+            "sky. None keeps the sky flat with altitude, the behaviour before this field existed. Lulin "
+            "presets 1, KS91 as published (validation/QUESTIONS.md 23)."
+        )
+    )
     extinction_coeff: float = Field(
         ..., 
         description="Atmospheric attenuation per unit airmass in mag/airmass. (ATBD: k_ext)"
@@ -688,6 +701,19 @@ class TimeSeriesEnvironment(StrictModel):
             "Fraction of the moonless sky that was zodiacal light and scattered starlight in "
             "the original measurement mu_dark was split from, at this site's own reference "
             "sightline. None means not modelled — see EnvironmentCondition.zodiacal_share."
+        )
+    )
+    van_rhijn_share: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        allow_inf_nan=False,
+        description=(
+            "Fraction of the local moonless sky (airglow and light pollution, not the zodiacal part) that "
+            "brightens toward the horizon as Krisciunas & Schaefer (1991) eq. 2: X 10^(-0.4 k (X-1)) with "
+            "X = (1 - 0.96 sin^2 Z)^-1/2, van Rhijn's thin-layer path length. When set, mu_dark is the zenith "
+            "sky. None keeps the sky flat with altitude, the behaviour before this field existed. Lulin "
+            "presets 1, KS91 as published (validation/QUESTIONS.md 23)."
         )
     )
     extinction_coeff: float = Field(

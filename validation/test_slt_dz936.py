@@ -64,9 +64,11 @@ def test_every_band_carries_this_nights_extinction(shipped, band):
 @pytest.mark.parametrize("band", ["u", "z"])
 def test_u_and_z_carry_their_measured_sky(shipped, band):
     """The two bands that had only the site-wide 21.5. z' was 2.8 mag too dark,
-    u' 1.2 mag too bright."""
+    u' 1.2 mag too bright. The band keeps this night's value; each telescope and camera
+    now lays its own zenith sky over it (QUESTIONS.md 23)."""
     env = _resolved(shipped, band)["environment"]
-    assert env["mu_dark"] == pytest.approx(dz.SKY[band]["mu"], abs=0.005)
+    band_env = shipped.profile(PROFILE).filters[FILTER_OF[band]].environment
+    assert band_env.mu_dark == pytest.approx(dz.SKY[band]["mu"], abs=0.005)
     assert env.get("zodiacal_share") is None
 
 

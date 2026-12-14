@@ -968,6 +968,78 @@ the lab pipeline's SExtractor FWHM reads 2.7" on 4,060 frames, a different defin
 median seeing (1.4") was the default before, too sharp for SLT: a wider PSF means a wider aperture and more
 sky in it. The GUI starts the FWHM field at the telescope's value and keeps a value the observer typed.
 
+## 23. 2026-12 per-camera and altitude — CLOSED
+
+Three things two experiments on 11,719 frames found (`lulin_recent.py measure`, 2024-03..2026-12; SLT DU934P
+7,093, DZ936 1,597, LOT/SOPHIA 2,976), each fixed only after a time-forward hold-out: fit on earlier
+nights, judge on later ones. Random or odd/even-night splits flatter every model here because the sky
+drifts and neighbouring nights share it.
+
+**The moonless sky brightens toward the horizon, and the engine held it flat.** Binned by airmass, the
+moonless residual (measured − CASTOR) falls 0.6-0.9 mag from X 1.05 to 2.25 in g'r'i'z', on all three
+cameras and in every year (DU934P r': +0.20, −0.08, −0.23, −0.36, −0.61 at X 1.05, 1.35, 1.57, 1.85,
+2.25); u' only about 0.2. With each night's median removed it is still there (−0.2 to −0.8 mag per airmass in g'r'i'z',
+same sign in every camera, band and year). This is what a residual model's leaning on `target_alt` was.
+Krisciunas & Schaefer (1991) eq. 2 predicts it with no free parameter: `X 10^(-0.4 k (X-1))`, X van
+Rhijn's thin-layer path `(1 − 0.96 sin² Z)^-1/2`, the dark-sky half of the model the moonlight already
+comes from; −0.23, −0.37, −0.52, −0.67 mag at those airmasses against the measured −0.28, −0.43, −0.56,
+−0.81. `EnvironmentCondition.van_rhijn_share` applies it to the local (airglow + light-pollution) part of
+the sky, the zodiacal part keeping its own pointing term; `mu_dark` is then the zenith sky. Lulin presets
+1; every other site leaves it unset and keeps the flat sky (test_eso.py's FORS2 comparison is unchanged).
+Shares 0.5-1.25 judge later nights within 0.02 mag of each other, so the published form stands.
+
+**The sky drifts, so it is fitted on a recent window.** Moonless frames were ~0.3 mag brighter in 2024-25
+than in 2026 (g'r'i'z', both telescopes, not u'); fitting every year makes today's prediction worse.
+`lulin_recent.py fit --months N` keeps each camera's own last N months — per camera because SLT's cameras
+take turns (DZ936 2025-12..2026-05 and 2026-11.., DU934P 2026-05..10), and a window counted from the newest
+frame of all would leave the camera that was away with nothing. `--since/--until` bound the nights,
+`--presets` fits a copy, `score` judges one.
+
+**SLT's two cameras see different skies in i' and z'.** Zenith moonless sky by period: DZ936 i' 20.36 /
+20.44, z' 19.19 / 19.34 (2026-01..05 / 2026-11..12); DU934P i' 20.03-20.25, z' 18.70-18.94 in each of
+2024, 2025, 2026-06..08, 2026-08..11. DU934P is 0.15-0.4 brighter in i' and 0.3-0.6 in z' in every pairing
+(its deep-depletion red response and fringing, beyond the QE per band already in the presets). In g'r'u'
+they agree within 0.1 outside the summer. `FilterEntry.sky` may now be keyed by a camera as well as a
+telescope, laid over it: camera → telescope → band → site. `fit` gives a camera its own value only where
+it differs from its telescope's by `--camera-tolerance` (0.1); in 2026-12 that is i' and z'.
+
+**Hold-out**, fit on frames before 2026-10-14, judged on the 1,144 night frames after (median |residual|,
+mag, moonless / moonlit):
+
+| fit | moonless | moonlit |
+|---|---|---|
+| presets before this change | 0.235 | 0.161 |
+| every year, per telescope, flat sky (the old refit) | 0.305 | 0.205 |
+| last 6 months per camera, flat sky | 0.229 | 0.166 |
+| every year, per camera, van Rhijn | 0.178 | 0.166 |
+| **last 6 months per camera, van Rhijn** | **0.164** | **0.148** |
+
+Five more cut points (2024-10, 2025-06, 2025-10, 2026-04, 2026-08) agree that van Rhijn beats the flat sky
+under the same window every time, and that a recent window beats every year in four of five; 2026-08..10
+is the exception, where DU934P's six months were the bright summer and its own window judged later nights
+worse (0.34) than the shipped presets (0.22).
+
+**Shipped** (fit `--months 6 --until 2026-12-15 --keep-moon`): zenith `sky.LOT` g' 22.01, r' 21.41, i'
+20.68, z' 19.28, u' 23.21 (all 61 LOT u' frames: the window holds 11); `sky.SLT` u' 22.93, g' 21.84, r'
+21.21, i' 20.29, z' 19.06; `sky.SLT_DU934P` i' 20.11, z' 18.73; `sky.SLT_DZ936` i' 20.44, z' 19.34. The
+bands' own `environment.mu_dark` keep the values question 21 measured; every Lulin telescope now carries
+its own over them. Median |residual| over each period, before → after, moonless / moonlit: 2026-06..12 (the
+window) 0.233 → 0.189 / 0.213 → 0.197; 2026-01..06 0.208 → 0.182 / 0.281 → 0.261; 2025 0.366 → 0.237 /
+0.256 → 0.214; 2024 0.397 → 0.261 / 0.272 → 0.245. Per camera and band: the hand-over notes of this change.
+
+**Left as they were.** `moon_scale`: refitting it under the new dark sky made later moonlit nights worse
+(0.148 → 0.29 in the hold-out) and it still moves between years and cameras. Extinction: within-night zero
+point against airmass (Kinder AutoPhOT SLT 2026-11..12, lab pipeline LOT 2024-09..2026-09) gives g' 0.14,
+r' 0.13-0.14, i' 0.00-0.20, z' 0.04-0.18 against the presets' 0.16 / 0.07 / 0.04 / 0.05 from one
+photometric night. r' looks high in three of four subsets, but LOT's k judged on SLT's later nights, or
+SLT's early nights on its later ones, moves the within-night scatter in g'r'i' by 0.001-0.005 mag either way, z' rests on
+few nights, and the throughputs were derived with the current k; not clearly off and stable, so unchanged.
+
+**Who can close what is left.** Anyone with the frames, by rerunning `fit --months 6` every few months:
+the sky will keep drifting, and the summer is brighter than the winter on DU934P. Why 2024-25 was 0.3 mag
+brighter (solar maximum airglow, light pollution or old calibration) is open; this change only stops
+averaging it in.
+
 ## Traps
 
 Not open questions. Recorded because each one looks like a source and is not, and

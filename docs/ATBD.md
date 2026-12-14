@@ -204,6 +204,7 @@ This profile defines the physical environment, geometric constraints, and atmosp
 | `auto_calc_background` | - | boolean | Selects the source of $\mu_{\text{sky}}$ (§4.1.1): `true` layers the real-time lunar contribution on top of `mu_dark`; `false` leaves the moon out. A `zodiacal_share`, where set, applies either way. `mu_dark` is required either way — this flag never derives it. |
 | `mu_dark` | $\mu_{\text{dark}}$ | mag/arcsec² | Intrinsic surface brightness of the moonless night sky, and the baseline every $\mu_{\text{sky}}$ is built on (§4.1.1). Where `zodiacal_share` accompanies it, this is the *local* component only — airglow and light pollution — with zodiacal light and scattered starlight split back out; where it does not, this is the whole moonless sky, undecomposed. |
 | `zodiacal_share` | - | dimensionless, optional | Fraction of the *original, undecomposed* moonless-sky measurement `mu_dark` was split from that was zodiacal light and scattered starlight, at this site's own reference sightline. `None` (the default, and the value for every site without this measurement) means not modelled: `mu_dark` is the whole sky and §4.1.1's $Flux_{\text{zodi}}$ term is zero. |
+| `van_rhijn_share` | - | dimensionless, optional | Fraction of the local dark sky that brightens toward the horizon as Krisciunas & Schaefer (1991) eq. 2, $X\,10^{-0.4 k (X-1)}$ with $X = (1 - 0.96\sin^2 Z)^{-1/2}$ (§4.1.1). Where set, `mu_dark` is the zenith sky. `None` (the default) keeps $Flux_{\text{dark}}$ flat with altitude. |
 | `extinction_coeff` | $k_{\text{ext}}$ | mag/airmass | Atmospheric attenuation per unit airmass. |
 | `scintillation_coefficient` | $C_{\text{scint}}$ | dimensionless | Young's scintillation coefficient (§4.3.1b). Default 0.09; 0 switches scintillation off. |
 | `total_fwhm` | $FWHM_{\text{tot}}$ | arcsec | Required stellar image FWHM; definition and caller responsibilities in §4.1.2. |
@@ -244,6 +245,8 @@ The total sky surface brightness ($\mu_{\text{sky}}$) accounts for the local dar
 $$\mu_{\text{sky}} = -2.5 \log_{10}(Flux_{\text{dark}} + Flux_{\text{zodi}} + Flux_{\text{moon}})$$
 
 (Note: $Flux_{\text{moon}}$ calculation is deferred to the Krisciunas and Schaefer model.)
+
+Where `van_rhijn_share` ($s$) is set, $Flux_{\text{dark}}$ is multiplied by $1 + s\,[X\,10^{-0.4 k_{ext} (X-1)} - 1]$, $X = (1 - 0.96\sin^2 Z_{target})^{-1/2}$: van Rhijn's thin-layer path length with the light's own extinction (Krisciunas & Schaefer 1991, eq. 2), so `mu_dark` is the zenith sky; unset, the dark sky is flat with altitude.
 
 $Flux_{\text{zodi}}$ is zero unless `zodiacal_share` is set. Where it is, `zodiacal_share` gives the fraction of the original, undecomposed measurement that was zodiacal light at the site's reference sightline; inverting it against $Flux_{\text{dark}}$ (now the local-only baseline) recovers the zodiacal flux there, and a latitude-dependent shape table (`castor.moon.ZODIACAL_LATITUDE_SHAPE`, derived from ESO SkyCalc — see `validation/QUESTIONS.md` 9 and 10) scales it to the target's actual ecliptic latitude, computed from `ra`/`dec` alone. This is a single averaged shape across bands and one solar elongation only; both are documented simplifications, not zero dependences.
 
