@@ -125,6 +125,8 @@ def run_batch_calculation(request: schema.BatchObservationRequest) -> schema.Bat
             peak_rate_arr = source_rate_arr / n_pix
         case _:
             raise ValueError("Unknown target morphology")
+    source_rate_arr = source_rate_arr * env.transparency      # thin cloud dims the target, not the sky
+    peak_rate_arr = peak_rate_arr * env.transparency
 
     scint_arr = physics.calculate_scintillation_fraction(
         inst.telescope.primary_mirror_diameter, airmass_arr, env.location.elevation_m,

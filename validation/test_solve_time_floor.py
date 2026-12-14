@@ -20,6 +20,7 @@ def _slt_r_request(target_snr: float) -> schema.ObservationRequest:
         "lulin", telescope="SLT", camera="SLT_DU934P", optic_filter="Sloan_r"
     )
     data["instrument"]["throughput_correction"] = 1.0
+    data["environment"]["transparency"] = 1.0       # a clear night: this is about the flatness ceiling
     data["target"] = {
         "morphology": {"type": "point"},
         "brightness": {"type": "ab_mag", "target_mag": 20.0},

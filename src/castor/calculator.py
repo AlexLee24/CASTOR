@@ -196,6 +196,9 @@ def run_calculation(request: schema.ObservationRequest) -> schema.ObservationRes
             peak_rate = source_rate / n_pix
         case _:
             raise ValueError("Unknown target morphology")
+    # A typical night's thin cloud dims the target, not the measured sky (schema: transparency).
+    source_rate *= env.transparency
+    peak_rate *= env.transparency
 
     # Scintillation of one frame of t_single, charged per frame (ATBD 4.3.1b).
     scint = float(physics.calculate_scintillation_fraction(

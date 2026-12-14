@@ -253,6 +253,10 @@ PROVENANCE = {
     "lulin.filters.Sloan_z.environment.moon_extinction_coeff": (0.17, DOCUMENT, "Krisciunas & Schaefer 1991 fitted their moonlight with the V extinction (0.172 at Mauna Kea); the band's own k cut red moonlight by k_band/k_V — QUESTIONS.md 21"),
     "lulin.filters.Sloan_z.environment.moon_scale": (0.89, MEASURED, "moonlit frames over published KS91, median residual zero, LOT and SLT pooled — validation/lulin_recent.py fit, 1718 calibrated frames 2025-01..2026-11 (QUESTIONS.md 21)"),
     "lulin.filters.Sloan_z.sky.LOT.mu_dark": (18.89, MEASURED, "LOT moonless frames (sun < -18, moon down), median sky over CASTOR's; differs from the band's by more than 0.05 — validation/lulin_recent.py fit, 1718 calibrated frames 2025-01..2026-11 (QUESTIONS.md 21)"),
+    # ---- Typical night and seeing (QUESTIONS.md 22) ----
+    "lulin.environment.transparency": (0.91, MEASURED, "LOT, 4,107 lab-pipeline zero points on 214 nights 2024-09..2026-09: the median night is 0.10 mag below the clearest tenth in g' r' i' z' alike"),
+    "lulin.telescopes.LOT.median_fwhm": (1.6, MEASURED, "Kinder AutoPhOT image_fwhm x 0.3841 \"/px, 95 LOT/SOPHIA frames 2026-11..12 (the lab pipeline's SExtractor FWHM reads 2.7 on 4,060 frames: a different definition)"),
+    "lulin.telescopes.SLT.median_fwhm": (2.3, MEASURED, "Kinder AutoPhOT image_fwhm x 0.7898 \"/px, 2,309 SLT/DZ936 frames 2026: median 2.26, quartiles 2.01-2.63"),
 }
 
 

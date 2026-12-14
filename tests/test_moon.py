@@ -230,3 +230,31 @@ def test_ks91_is_the_published_formula():
         (10 ** 5.36 * (1.06 + np.cos(np.radians(5.0)) ** 2) + 6.2e7 * 5.0 ** -2)
         / (10 ** 5.36 * (1.06 + np.cos(np.radians(15.0)) ** 2) + 10 ** (6.15 - 15.0 / 40))
         * ks(0.0, 15.0, 30.0, 30.0), rel=1e-9)
+
+
+def test_transparency_dims_the_target_not_the_sky():
+    """A typical night's thin cloud (environment.transparency) scales the source, peak and S/N, not the sky."""
+    from castor import schema
+    from castor.calculator import run_calculation
+    from castorCLI import presets
+    from castorCLI.main import ASSUMPTIONS
+
+    def run(t):
+        d = presets.load().resolve("lulin", "SLT", optic_filter="Sloan_r")
+        d["target"] = {"ra": 10.0, "dec": 20.0, "morphology": {"type": "point"}, "sed": {"type": "flat"},
+                       "brightness": {"type": "ab_mag", "target_mag": 19.0}}
+        d["environment"].update(total_fwhm=2.3, observing_time_utc="2026-11-20T15:00:00Z", auto_calc_background=False,
+                                transparency=t)
+        d["options"] = {"type": "solve_snr", "single_exp_time": 300.0, "num_exposures": 1}
+        for path, value, _ in ASSUMPTIONS:
+            node = d
+            *parts, last = path.split(".")
+            for p in parts:
+                node = node.setdefault(p, {})
+            node.setdefault(last, value)
+        return run_calculation(schema.ObservationRequest.model_validate(d))
+
+    clear, typical = run(1.0), run(0.91)
+    assert typical.budget.source_count_rate == pytest.approx(0.91 * clear.budget.source_count_rate, rel=1e-9)
+    assert typical.budget.sky_count_rate == clear.budget.sky_count_rate
+    assert typical.core.total_snr < clear.core.total_snr

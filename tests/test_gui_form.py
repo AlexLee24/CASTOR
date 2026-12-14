@@ -52,7 +52,7 @@ def _flat(fragment, prefix=""):
 
 #: Every environment field a preset can set. All are compared, so a field the form
 #: sends and the CLI would not (a band's zodiacal share left behind) is a mismatch.
-SKY = ("location", "mu_dark", "extinction_coeff", "zodiacal_share", "moon_scale", "moon_extinction_coeff")
+SKY = ("location", "mu_dark", "extinction_coeff", "zodiacal_share", "moon_scale", "moon_extinction_coeff", "transparency")
 
 def assert_sent_as_resolved(request, fragment, context=None):
     """The request carries exactly the preset values resolve() gives for it.
@@ -62,6 +62,8 @@ def assert_sent_as_resolved(request, fragment, context=None):
     as Custom, where the CLI would ask for them instead.
     """
     environment = request["environment"]
+    if "environment" in fragment:                       # a site that presets no transparency means a clear night
+        fragment = {**fragment, "environment": {"transparency": 1.0, **fragment["environment"]}}
     sent = _flat({
         "environment": {key: environment[key] for key in SKY if key in environment},
         "instrument": {key: request["instrument"][key] for key in fragment["instrument"]},

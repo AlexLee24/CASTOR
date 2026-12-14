@@ -945,6 +945,29 @@ Open: LOT u' (5 moonless frames, +0.38) and LOT i'/z' moonlit (14 and 3) are
 too thin to fit; SLT z' throughput reads -0.14 from 7 frames of stars but 0.0
 from the transients, below `fit`'s 5-frame / 0.15 mag bar, and is kept.
 
+## 22. Coating, a typical night and the delivered FWHM — CLOSED
+
+**The coating has not aged measurably.** The lab's photometry pipeline left Pan-STARRS zero points for 4,107
+LOT/SOPHIA frames on 214 nights, 2024-09 to 2026-09 (`.pp.csv` in `Calibrated_Science`). Against CASTOR's
+zero point for each frame, nightly medians drift by -0.005 (g'), +0.008 (r'), +0.03 (i') and -0.08 (z')
+mag/yr (Theil-Sen; z' rests on 73 nights). The pipeline's aperture zero points sit 0.3-0.6 mag below
+CASTOR's for all of them alike, a fixed offset of its aperture and units, which is why only their trend is
+used: Kinder AutoPhOT's PSF zero points agree with CASTOR to 0.05 mag (question 21).
+`instrument.throughput_correction` therefore stays 1: the throughputs measured in 2025-11 are today's coating.
+Re-check with the same data whenever the mirrors are recoated or a trend appears.
+
+**Weather is the bigger term, so planning assumes a typical night.** Night to night the same zero point
+scatters by 0.25-0.37 mag. The median night is 0.10 mag (x0.91 light) below the clearest tenth in g' r' i'
+z' alike; the worst quarter 0.21-0.24 mag. `environment.transparency` multiplies the target's light (not the
+sky, whose presets are already medians of real nights); Lulin presets 0.91, every other site 1 (clear), and a
+host lets the observer change it.
+
+**The image FWHM a plan should assume is the delivered one, per telescope.** `TelescopeEntry.median_fwhm`:
+SLT 2.3" (Kinder AutoPhOT, 2,309 DZ936 frames 2026, quartiles 2.01-2.63), LOT 1.6" (95 frames 2026-11..12;
+the lab pipeline's SExtractor FWHM reads 2.7" on 4,060 frames, a different definition). The site's
+median seeing (1.4") was the default before, too sharp for SLT: a wider PSF means a wider aperture and more
+sky in it. The GUI starts the FWHM field at the telescope's value and keeps a value the observer typed.
+
 ## Traps
 
 Not open questions. Recorded because each one looks like a source and is not, and

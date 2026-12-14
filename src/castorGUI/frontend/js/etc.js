@@ -137,6 +137,7 @@
                 zodiacal_share: env.zodiacal_share,
                 moon_scale: env.moon_scale,
                 moon_extinction_coeff: env.moon_extinction_coeff,
+                transparency: env.transparency,
                 extinction_coeff: env.extinction_coeff,
                 total_fwhm: env.total_fwhm
             },
@@ -1079,9 +1080,12 @@
 
         // Shown, never applied: seeing describes the night being planned, not the site,
         // and it is the field an observer is most likely to have set on purpose.
-        var seeing = (profiles()[el('select-profile').value] || {}).median_seeing_fwhm;
-        if (seeing !== undefined) {
-            lines.push('Site median seeing ' + seeing + '" — reference only, not applied');
+        var prof = profiles()[el('select-profile').value] || {};
+        var rigTypical = ((prof.telescopes || {})[el('select-telescope').value] || {}).median_fwhm;
+        if (rigTypical !== undefined) {
+            lines.push('Typical delivered FWHM on this telescope ' + rigTypical + '" — the FWHM field starts there');
+        } else if (prof.median_seeing_fwhm !== undefined) {
+            lines.push('Site median seeing ' + prof.median_seeing_fwhm + '" — reference only, not applied');
         }
         el('specs-card').textContent = lines.join('\n');
     }
@@ -1150,13 +1154,36 @@
 
        A catalogue sitting on Custom is left alone in both steps. Those numbers are the
        reader's own, and a filter has no business overwriting them. */
+    /* A site's environment as the form takes it: a site that presets no transparency means a clear night (1),
+       so leaving one that did (Lulin's typical 0.91) does not carry its number to the next site. */
+    function siteEnv(profile) {
+        var env = Object.assign({}, profile.environment);
+        if (env.transparency == null) { env.transparency = 1; }
+        return env;
+    }
+
+    /* The FWHM field starts at the telescope's typical delivered FWHM (TelescopeEntry.median_fwhm), but a value
+       the observer typed stays: it is only replaced while it still holds the previous telescope's typical one. */
+    var autoFwhm = null;
+    function applyTypicalFwhm(profile) {
+        var input = form.elements['environment.total_fwhm'];
+        if (!input) { return; }
+        var rig = ((profile && profile.telescopes) || {})[el('select-telescope').value];
+        var typical = rig && rig.median_fwhm;
+        if (!typical) { return; }
+        if (autoFwhm === null ? input.value === input.defaultValue : input.value === String(autoFwhm)) {
+            input.value = String(typical);
+        }
+        autoFwhm = typical;
+    }
+
     function applyBand(entry) {
         var profile = profiles()[el('select-profile').value];
         if (!profile) { return; }
 
         liftBandSky();
         if (profile.environment) {
-            applyFragment('environment', profile.environment);
+            applyFragment('environment', siteEnv(profile));
             layBandSky(filterSky(entry));
         }
 
@@ -1180,6 +1207,7 @@
             var measured = ((entry && entry.telescope) || {})[telescopeId];
             if (measured) { applyFragment('instrument.telescope', measured); }
         }
+        applyTypicalFwhm(profile);
     }
 
     /* The selected camera's own numbers, then its QE in the chosen filter's band,
@@ -1225,7 +1253,7 @@
         // family and must not invent a location. See data/presets.json. A family keeps
         // the sky already in the form, less that correction: Lulin's site-wide sky, not
         // Lulin's r' sky, under a filter that was never measured there.
-        if (profile.environment) { applyFragment('environment', profile.environment); }
+        if (profile.environment) { applyFragment('environment', siteEnv(profile)); }
 
         CATALOGUES.forEach(function (cat) {
             var entries = profile[cat.kind] || {};
