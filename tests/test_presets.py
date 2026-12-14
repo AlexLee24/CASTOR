@@ -639,3 +639,12 @@ def test_a_family_may_not_carry_a_sky(tmp_path):
     path.write_text(json.dumps(doc))
     with pytest.raises(presets.PresetError):
         presets.load(path)
+
+
+def test_lulin_plans_for_a_typical_night_and_telescope(shipped):
+    """QUESTIONS.md 22: Lulin's typical night lets 0.91 of a clear night's light through, and each telescope
+    has a typical delivered FWHM a host offers as the default. A site that sets neither stays clear."""
+    assert shipped.resolve("lulin", "SLT", optic_filter="Sloan_r")["environment"]["transparency"] == 0.91
+    assert "transparency" not in shipped.resolve("vlt")["environment"]
+    lulin = shipped.profile("lulin")
+    assert lulin.telescopes["LOT"].median_fwhm == 1.6 and lulin.telescopes["SLT"].median_fwhm == 2.3

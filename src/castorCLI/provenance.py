@@ -115,6 +115,7 @@ def walk(profiles: Mapping[str, Any]) -> dict[str, Any]:
         <profile>.environment.location.<field>
         <profile>.median_seeing_fwhm
         <profile>.telescopes.<id>.<field>      (and cameras, filters)
+        <profile>.telescopes.<id>.median_fwhm
         <profile>.filters.<id>.environment.<field>
         <profile>.filters.<id>.sky.<telescope id>.<field>
         <profile>.filters.<id>.telescope.<telescope id>.<field>
@@ -144,6 +145,8 @@ def walk(profiles: Mapping[str, Any]) -> dict[str, Any]:
             for entry_id, entry in (profile.get(catalogue) or {}).items():
                 for key, value in entry[section].items():
                     out[f"{profile_id}.{catalogue}.{entry_id}.{key}"] = value
+                if entry.get("median_fwhm") is not None:          # TelescopeEntry.median_fwhm
+                    out[f"{profile_id}.{catalogue}.{entry_id}.median_fwhm"] = entry["median_fwhm"]
                 if catalogue != "filters":
                     continue
                 for key, value in (entry.get("environment") or {}).items():

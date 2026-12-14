@@ -230,6 +230,18 @@ class EnvironmentCondition(StrictModel):
         ..., 
         description="Atmospheric attenuation per unit airmass in mag/airmass. (ATBD: k_ext)"
     )
+    transparency: float = Field(
+        default=1.0,
+        gt=0,
+        le=1,
+        allow_inf_nan=False,
+        description=(
+            "Fraction of the target's light a typical night lets through compared with a clear, photometric one "
+            "(thin cloud, haze, dust), dimensionless. Multiplies the source only: the sky presets are medians of "
+            "real nights and already carry it. 1 is a clear night, the behaviour before this field existed. "
+            "Lulin's typical night is 0.91 (validation/QUESTIONS.md 22)."
+        )
+    )
     moon_scale: float = Field(
         default=1.0,
         ge=0,
@@ -681,6 +693,18 @@ class TimeSeriesEnvironment(StrictModel):
     extinction_coeff: float = Field(
         ...,
         description="Atmospheric attenuation per unit airmass in mag/airmass."
+    )
+    transparency: float = Field(
+        default=1.0,
+        gt=0,
+        le=1,
+        allow_inf_nan=False,
+        description=(
+            "Fraction of the target's light a typical night lets through compared with a clear, photometric one "
+            "(thin cloud, haze, dust), dimensionless. Multiplies the source only: the sky presets are medians of "
+            "real nights and already carry it. 1 is a clear night, the behaviour before this field existed. "
+            "Lulin's typical night is 0.91 (validation/QUESTIONS.md 22)."
+        )
     )
     moon_scale: float = Field(
         default=1.0,

@@ -96,6 +96,10 @@ class _NamedEntry(BaseModel):
 
 class TelescopeEntry(_NamedEntry):
     telescope: schema.TelescopeSchema
+    # The delivered image FWHM on a typical night (seeing, optics and tracking together), arcsec: the default a
+    # host offers for total_fwhm with this telescope. Read by callers, never written into a resolved request,
+    # like Profile.median_seeing_fwhm, which it overrides for this telescope.
+    median_fwhm: float | None = None
 
 class CameraEntry(_NamedEntry):
     camera: schema.CameraSchema
@@ -202,6 +206,8 @@ class SiteEnvironment(BaseModel):
     location: schema.ObservatoryLocation
     mu_dark: float
     extinction_coeff: float
+    # A typical night's transparency against a clear one (schema: transparency); None = clear.
+    transparency: float | None = None
 
 class Profile(BaseModel):
     """A site and the three catalogues it owns.
@@ -270,7 +276,7 @@ class PresetFile(BaseModel):
         fragment: dict[str, Any] = {}
 
         if profile.environment is not None:
-            fragment["environment"] = profile.environment.model_dump()
+            fragment["environment"] = profile.environment.model_dump(exclude_none=True)
 
         instrument: dict[str, Any] = {}
         selection = self._selection(profile_id, telescope, camera, optic_filter)
