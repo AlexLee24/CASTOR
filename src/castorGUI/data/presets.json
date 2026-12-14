@@ -122,10 +122,13 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 21.21
+              "mu_dark": 21.11
             },
             "LOT": {
-              "mu_dark": 21.41
+              "mu_dark": 21.2
+            },
+            "SLT_DZ936": {
+              "mu_dark": 21.26
             }
           },
           "telescope": {
@@ -160,7 +163,7 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 22.93
+              "mu_dark": 22.95
             },
             "LOT": {
               "mu_dark": 23.21
@@ -199,10 +202,10 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 21.84
+              "mu_dark": 21.74
             },
-            "LOT": {
-              "mu_dark": 22.01
+            "SLT_DZ936": {
+              "mu_dark": 21.88
             }
           },
           "telescope": {
@@ -238,16 +241,13 @@
           },
           "sky": {
             "LOT": {
-              "mu_dark": 20.68
+              "mu_dark": 20.39
             },
             "SLT": {
-              "mu_dark": 20.29
-            },
-            "SLT_DU934P": {
-              "mu_dark": 20.11
+              "mu_dark": 20.26
             },
             "SLT_DZ936": {
-              "mu_dark": 20.44
+              "mu_dark": 20.42
             }
           },
           "telescope": {
@@ -282,16 +282,13 @@
           },
           "sky": {
             "LOT": {
-              "mu_dark": 19.28
+              "mu_dark": 19.11
             },
             "SLT": {
-              "mu_dark": 19.06
-            },
-            "SLT_DU934P": {
-              "mu_dark": 18.73
+              "mu_dark": 18.96
             },
             "SLT_DZ936": {
-              "mu_dark": 19.34
+              "mu_dark": 19.26
             }
           },
           "telescope": {

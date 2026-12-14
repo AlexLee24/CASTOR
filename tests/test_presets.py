@@ -151,7 +151,7 @@ def test_a_site_fills_in_its_sky_and_location(shipped):
     assert environment["extinction_coeff"] == 0.07               # r', measured
     assert shipped.profile("lulin").environment.mu_dark == 21.5
     assert shipped.profile("lulin").filters["Sloan_r"].environment.mu_dark == 21.26  # r', local only
-    assert environment["mu_dark"] == 21.41                       # r' on LOT (the default), its zenith sky
+    assert environment["mu_dark"] == 21.2                        # r' on LOT (the default), its zenith sky
     assert environment["van_rhijn_share"] == 1.0                 # brightening toward the horizon
     assert environment["zodiacal_share"] == 0.267                # r'
     assert environment["moon_extinction_coeff"] == 0.17          # KS91's V, not r's 0.07
@@ -295,7 +295,7 @@ def test_a_filter_without_a_measurement_leaves_the_site_values_alone(shipped):
     borrowed-telescope tests below.
     """
     fragment = shipped.resolve("lulin", optic_filter="Sloan_z")  # LOT is the default
-    assert fragment["environment"]["mu_dark"] == 19.28                 # z' on LOT, its own sky
+    assert fragment["environment"]["mu_dark"] == 19.11                 # z' on LOT, its own sky
     assert fragment["environment"].get("zodiacal_share") is None       # never split
     assert fragment["instrument"]["telescope"]["optical_throughput"] == 0.075
 
@@ -611,11 +611,11 @@ def test_a_band_qe_must_be_a_fraction(tmp_path):
 
 def test_a_bands_sky_is_the_selected_telescopes(shipped):
     """FilterEntry.sky: one band, two telescopes on one mountain, two moonless skies.
-    SLT's zenith r' is 0.20 mag brighter than LOT's (QUESTIONS.md 23); the moon, the zodiacal split
+    SLT's zenith r' is 0.09 mag brighter than LOT's (QUESTIONS.md 23); the moon, the zodiacal split
     and the extinction are the band's and shared."""
     lot = shipped.resolve("lulin", "LOT", optic_filter="Sloan_r")["environment"]
     slt = shipped.resolve("lulin", "SLT", optic_filter="Sloan_r")["environment"]
-    assert lot["mu_dark"] == 21.41 and slt["mu_dark"] == 21.21
+    assert lot["mu_dark"] == 21.2 and slt["mu_dark"] == 21.11
     assert lot["moon_scale"] == slt["moon_scale"] == 0.84
     assert lot["zodiacal_share"] == slt["zodiacal_share"] == 0.267
     assert lot["extinction_coeff"] == slt["extinction_coeff"] == 0.07
@@ -634,21 +634,21 @@ def test_a_telescope_without_a_measured_sky_keeps_the_bands(tmp_path):
 
 
 def test_a_camera_without_a_measured_sky_keeps_its_telescopes(shipped):
-    """SLT's two cameras agree on r' within 0.1 mag, so both run under SLT's r' sky."""
-    for camera in ("SLT_DZ936", "SLT_DU934P"):
-        env = shipped.resolve("lulin", "SLT", camera, "Sloan_r")["environment"]
-        assert env["mu_dark"] == 21.21
+    """SLT's sky is DU934P's within 0.1 mag in every band, and the two cameras agree on u',
+    so these run under SLT's own sky."""
+    assert shipped.resolve("lulin", "SLT", "SLT_DU934P", "Sloan_r")["environment"]["mu_dark"] == 21.11
+    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_u")["environment"]["mu_dark"] == 22.95
 
 
 def test_a_bands_sky_is_the_selected_cameras(shipped):
-    """FilterEntry.sky keyed by camera, laid over the telescope's: SLT's deep-depletion DU934P
-    sees a z' sky 0.61 mag brighter than its BV DZ936 does (QUESTIONS.md 23). A camera from
-    another telescope's family (U9000, no sky of its own) gets SLT's."""
+    """FilterEntry.sky keyed by camera, laid over the telescope's: SLT's BV DZ936 sees a z' sky
+    0.30 mag fainter than SLT's, which is its deep-depletion DU934P's (QUESTIONS.md 23). A
+    camera with no sky of its own (DU934P, U9000) gets SLT's."""
     def mu(camera):
         return shipped.resolve("lulin", "SLT", camera, "Sloan_z")["environment"]["mu_dark"]
-    assert (mu("SLT_DZ936"), mu("SLT_DU934P"), mu("SLT_U9000")) == (19.34, 18.73, 19.06)
+    assert (mu("SLT_DZ936"), mu("SLT_DU934P"), mu("SLT_U9000")) == (19.26, 18.96, 18.96)
     # A band the camera has no sky of its own in falls back to the telescope's.
-    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_r")["environment"]["mu_dark"] == 21.21
+    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_u")["environment"]["mu_dark"] == 22.95
 
 
 @pytest.mark.parametrize("key, message", [("Nowhere", "names no telescope or camera"),
