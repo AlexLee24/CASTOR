@@ -135,6 +135,7 @@
                 time_step_minutes: batch.time_step_minutes,
                 mu_dark: env.mu_dark,
                 zodiacal_share: env.zodiacal_share,
+                van_rhijn_share: env.van_rhijn_share,
                 moon_scale: env.moon_scale,
                 moon_extinction_coeff: env.moon_extinction_coeff,
                 transparency: env.transparency,
@@ -1126,15 +1127,17 @@
         bandSky = {};
     }
 
-    /* The chosen filter's sky as the selected telescope sees it: the band's own,
-       then whatever that telescope measured through it (FilterEntry.sky, keyed by
-       telescope like FilterEntry.telescope). One fragment, laid once, so lifting it
-       puts the site's numbers back rather than the previous telescope's. */
+    /* The chosen filter's sky as the selected telescope and camera see it: the band's
+       own, then whatever that telescope measured through it, then that camera
+       (FilterEntry.sky, keyed by telescope or camera). One fragment, laid once, so
+       lifting it puts the site's numbers back rather than the previous rig's. */
     function filterSky(entry) {
         var sky = {};
         if (entry && entry.environment) { Object.assign(sky, entry.environment); }
-        var own = ((entry && entry.sky) || {})[el('select-telescope').value];
-        if (own) { Object.assign(sky, own); }
+        var measured = (entry && entry.sky) || {};
+        [el('select-telescope').value, el('select-camera').value].forEach(function (key) {
+            if (measured[key]) { Object.assign(sky, measured[key]); }
+        });
         return sky;
     }
 
@@ -1159,6 +1162,8 @@
     function siteEnv(profile) {
         var env = Object.assign({}, profile.environment);
         if (env.transparency == null) { env.transparency = 1; }
+        // Nor does a site without one keep the last site's horizon brightening: its sky is flat.
+        if (env.van_rhijn_share === undefined) { env.van_rhijn_share = null; }
         return env;
     }
 
@@ -1302,9 +1307,15 @@
                             layBandSky(filterSky(chosenFilter));
                         }
                     }
-                    // The camera's slice: its QE in the band already chosen.
+                    // The camera's slice: its QE in the band already chosen, and the
+                    // band's sky as this camera sees it.
                     if (kind === 'cameras') {
-                        applyCameraBand(profiles()[profileSelect.value], catalogue('filters')[el('select-filter').value]);
+                        var bandFilter = catalogue('filters')[el('select-filter').value];
+                        applyCameraBand(profiles()[profileSelect.value], bandFilter);
+                        if ((profiles()[profileSelect.value] || {}).environment) {
+                            liftBandSky();
+                            layBandSky(filterSky(bandFilter));
+                        }
                     }
                     collapseDetails(panel);
                 } else {

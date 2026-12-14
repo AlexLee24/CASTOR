@@ -364,8 +364,9 @@ SINGLE_ONLY = {
     "core.snr_ceiling", "core.target_reachable",
 }
 
-@pytest.mark.parametrize("throughput_correction", [1.0, 0.6])
-def test_a_batch_step_is_the_single_request_at_that_instant(batch_base_request, throughput_correction):
+@pytest.mark.parametrize("throughput_correction, van_rhijn_share", [(1.0, None), (0.6, None), (1.0, 1.0)])
+def test_a_batch_step_is_the_single_request_at_that_instant(batch_base_request, throughput_correction,
+                                                             van_rhijn_share):
     """The same physics in two orchestrators drifts unless a test holds them
     together (LESSONS.md). Unmocked, at one pinned instant, with the moon on in
     both, everything the two responses share must agree.
@@ -384,8 +385,10 @@ def test_a_batch_step_is_the_single_request_at_that_instant(batch_base_request, 
 
     throughput_correction is run off 1.0 as well: the batch calculator once
     skipped it while the single one applied it, so the two disagreed by exactly
-    that factor whenever a caller set one."""
+    that factor whenever a caller set one. van_rhijn_share likewise: the sky's
+    horizon brightening must reach both."""
     batch_base_request.instrument.throughput_correction = throughput_correction
+    batch_base_request.environment.van_rhijn_share = van_rhijn_share
     batch_base_request.instrument.camera.background_flatness_fraction = 0.02
     batch_base_request.options = schema.BatchSolveForTime(
         aperture_factor=0.85, single_exp_time=120.0, target_snr=40.0,
@@ -401,7 +404,7 @@ def test_a_batch_step_is_the_single_request_at_that_instant(batch_base_request, 
         environment=schema.EnvironmentCondition(
             location=env.location, observing_time_utc=env.start_time_utc, auto_calc_background=True,
             mu_dark=env.mu_dark, zodiacal_share=env.zodiacal_share, extinction_coeff=env.extinction_coeff,
-            total_fwhm=env.total_fwhm),
+            van_rhijn_share=env.van_rhijn_share, total_fwhm=env.total_fwhm),
         options=schema.SolveForTime(**batch_base_request.options.model_dump(exclude={"type"})),
     ))
 

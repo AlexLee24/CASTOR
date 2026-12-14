@@ -487,7 +487,9 @@ def calculate_sky_background_rate(
     ESO's FORS2 model the sky is 17.6% brighter at airmass 1.5 and 31.8% brighter at
     airmass 2.0, and LCO's calculator holds it flat; the old behaviour here lost 6%
     and 12% respectively. Flat is the honest floor: it stops double-counting without
-    claiming a van Rhijn geometry this module does not model. See validation/test_eso.py.
+    claiming a van Rhijn geometry. See validation/test_eso.py. The brightening itself
+    is in mu_sky, before it reaches here, where a site sets
+    EnvironmentCondition.van_rhijn_share (moon.van_rhijn_factor; Lulin does).
 
     Parameters
     ----------

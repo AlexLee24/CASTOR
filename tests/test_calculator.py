@@ -522,3 +522,21 @@ def test_an_offset_time_is_the_same_instant_in_utc(base_request):
     base_request.environment.observing_time_utc = datetime.fromisoformat("2026-01-16T00:00:00+08:00")
     offset = run_calculation(base_request)
     assert offset.ephemeris == utc.ephemeris
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_the_sky_brightens_toward_the_horizon_where_the_site_says_so(monkeypatch, base_request, auto):
+    """van_rhijn_share makes mu_dark the zenith sky and brightens it with the target's zenith
+    angle (KS91 eq. 2), moon or no moon; unset, the sky is flat with altitude as before."""
+    base_request.environment.auto_calc_background = auto
+
+    def sky_at(zenith_deg, share):
+        monkeypatch.setattr("castor.moon.get_moon_and_target_geometry",
+                            lambda *a, **k: (0.0, 90.0, 120.0, zenith_deg))   # moon set
+        base_request.environment.van_rhijn_share = share
+        return run_calculation(base_request).diagnostics.sky_surface_brightness
+
+    mu, k = base_request.environment.mu_dark, base_request.environment.extinction_coeff
+    assert sky_at(0.0, None) == pytest.approx(mu) and sky_at(60.0, None) == pytest.approx(mu)
+    assert sky_at(0.0, 1.0) == pytest.approx(mu)
+    assert sky_at(60.0, 1.0) == pytest.approx(mu - 2.5 * math.log10(moon.van_rhijn_factor(60.0, k, 1.0)))
+    assert sky_at(60.0, 1.0) < mu - 0.5

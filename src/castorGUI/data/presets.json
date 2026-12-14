@@ -33,7 +33,8 @@
         },
         "mu_dark": 21.5,
         "extinction_coeff": 0.17,
-        "transparency": 0.91
+        "transparency": 0.91,
+        "van_rhijn_share": 1.0
       },
       "median_seeing_fwhm": 1.4,
       "telescopes": {
@@ -121,7 +122,13 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 20.96
+              "mu_dark": 21.11
+            },
+            "LOT": {
+              "mu_dark": 21.2
+            },
+            "SLT_DZ936": {
+              "mu_dark": 21.26
             }
           },
           "telescope": {
@@ -153,6 +160,14 @@
             "extinction_coeff": 0.44,
             "moon_extinction_coeff": 0.17,
             "moon_scale": 0.5
+          },
+          "sky": {
+            "SLT": {
+              "mu_dark": 22.95
+            },
+            "LOT": {
+              "mu_dark": 23.21
+            }
           },
           "telescope": {
             "LOT": {
@@ -187,7 +202,10 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 21.69
+              "mu_dark": 21.74
+            },
+            "SLT_DZ936": {
+              "mu_dark": 21.88
             }
           },
           "telescope": {
@@ -226,7 +244,10 @@
               "mu_dark": 20.39
             },
             "SLT": {
-              "mu_dark": 19.99
+              "mu_dark": 20.26
+            },
+            "SLT_DZ936": {
+              "mu_dark": 20.42
             }
           },
           "telescope": {
@@ -261,7 +282,13 @@
           },
           "sky": {
             "LOT": {
-              "mu_dark": 18.89
+              "mu_dark": 19.11
+            },
+            "SLT": {
+              "mu_dark": 18.96
+            },
+            "SLT_DZ936": {
+              "mu_dark": 19.26
             }
           },
           "telescope": {
