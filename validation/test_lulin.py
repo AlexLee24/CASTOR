@@ -3,6 +3,7 @@
 These are the only tests in the repository backed by real photons. Where they
 disagree with presets.json, presets.json is what is wrong.
 """
+import math
 import json
 import pathlib
 
@@ -241,14 +242,16 @@ def test_measured_zero_points_are_self_consistent(band):
 
 @pytest.mark.parametrize("band", ["g", "r", "i"])
 def test_preset_throughput_matches_the_photometry(lot, band):
-    """Each band now carries the throughput its own photometry measured.
+    """Each band carries its own measured throughput, and this older photometry agrees with it.
 
     It reached 2.6x wrong in g' and i' while looking merely optimistic, because a
     single number was being asked to cover a quantity that runs 0.27 to 0.48
-    across three filters. It lives on the filter now.
+    across three filters. It lives on the filter now. Since QUESTIONS.md 24 the
+    value is 133 nights of LOT zero points, not these 7-12 nights; the two agree
+    within 0.15 mag (g' is 12% higher on the long baseline).
     """
-    assert _throughput(lot, band) == pytest.approx(
-        lulin.MEASURED[band]["throughput"], rel=0.01)
+    ratio = _throughput(lot, band) / lulin.MEASURED[band]["throughput"]
+    assert abs(2.5 * math.log10(ratio)) < 0.15
 
 
 @pytest.mark.parametrize("band", ["g", "r", "i"])

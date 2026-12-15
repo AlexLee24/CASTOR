@@ -64,9 +64,11 @@ def test_every_band_carries_this_nights_extinction(shipped, band):
 @pytest.mark.parametrize("band", ["u", "z"])
 def test_u_and_z_carry_their_measured_sky(shipped, band):
     """The two bands that had only the site-wide 21.5. z' was 2.8 mag too dark,
-    u' 1.2 mag too bright."""
+    u' 1.2 mag too bright. The band keeps this night's value; each telescope and camera
+    now lays its own zenith sky over it (QUESTIONS.md 23)."""
     env = _resolved(shipped, band)["environment"]
-    assert env["mu_dark"] == pytest.approx(dz.SKY[band]["mu"], abs=0.005)
+    band_env = shipped.profile(PROFILE).filters[FILTER_OF[band]].environment
+    assert band_env.mu_dark == pytest.approx(dz.SKY[band]["mu"], abs=0.005)
     assert env.get("zodiacal_share") is None
 
 
@@ -99,16 +101,18 @@ def test_dz936_read_noise_is_the_measured_one(shipped):
 
 
 @pytest.mark.parametrize("band", BANDS)
-def test_dz936_band_response_is_not_in_presets_yet(shipped, band):
-    """Recorded, asserted as absent, so it cannot arrive silently.
-
-    presets.json keys band throughput by telescope only. Putting the DZ936's
-    measured response there would also move every DU934P prediction. If this
-    fails, the file has learned to key by camera: replace this test with one
-    asserting the values."""
-    dz936 = _resolved(shipped, band, "SLT_DZ936")["instrument"]
-    du934p = _resolved(shipped, band, "SLT_DU934P")["instrument"]
-    assert dz936["telescope"]["optical_throughput"] == du934p["telescope"]["optical_throughput"]
+def test_each_slt_camera_has_its_own_band_response(shipped, band):
+    """The file now keys band throughput by camera (QUESTIONS.md 24). DZ936, SLT's camera now, sets
+    the telescope's value; DU934P carries its own, stronger in g'r'i'z' by 0.06-0.41 mag. u' rests
+    on DZ936 alone (AutoPhOT, QUESTIONS.md 21), so there they share one."""
+    dz936 = _resolved(shipped, band, "SLT_DZ936")["instrument"]["telescope"]["optical_throughput"]
+    du934p = _resolved(shipped, band, "SLT_DU934P")["instrument"]["telescope"]["optical_throughput"]
+    slt = shipped.profile(PROFILE).filters[FILTER_OF[band]].telescope["SLT"].optical_throughput
+    assert dz936 == slt
+    if band == "u":
+        assert du934p == dz936
+    else:
+        assert 0.05 < 2.5 * math.log10(du934p / dz936) < 0.45
 
 
 def test_the_band_response_gap_is_largest_in_z_and_u():

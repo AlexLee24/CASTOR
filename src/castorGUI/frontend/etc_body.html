@@ -414,6 +414,9 @@
                              through a band, and the V extinction the KS91 moonlight term uses. -->
                         <input type="number" name="environment.moon_scale" step="any" min="0" hidden>
                         <input type="number" name="environment.moon_extinction_coeff" step="any" min="0" hidden>
+                        <!-- Preset-only: how much of the site's moonless sky brightens toward the
+                             horizon (KS91 eq. 2); mu_dark is then the zenith sky. -->
+                        <input type="number" name="environment.van_rhijn_share" step="any" min="0" max="1" hidden>
 
                         <hr class="etc-divider">
 

@@ -191,8 +191,14 @@ class FilterEntry(_NamedEntry):
     # The sky one telescope actually sees through this band, keyed like `telescope`
     # and laid over `environment`: two telescopes on one mountain share the sky but
     # not their stray light, and Lulin's SLT measures a moonless r' 0.23 mag brighter
-    # than LOT does (validation/QUESTIONS.md 21).
+    # than LOT does (validation/QUESTIONS.md 21). A key may also name a camera, laid
+    # over the telescope's: SLT's two cameras see moonless skies up to 0.46 mag apart
+    # in z' (QUESTIONS.md 23). The fallback runs camera, telescope, band, site.
     sky: dict[str, BandSky] | None = None
+    # A `telescope` key may also name a camera, laid over the telescope's entry the same
+    # way: the band's throughput as one telescope-and-camera pair measured it. SLT's two
+    # cameras differ by 0.06-0.41 mag in g'r'i'z' beyond their published band QE
+    # (QUESTIONS.md 24). The fallback runs camera, telescope, the telescope's own value.
     telescope: dict[str, BandTelescope] | None = None
     # Keyed by camera catalogue key, like `telescope`: the selected camera's QE in this band.
     camera: dict[str, BandCamera] | None = None
@@ -208,6 +214,9 @@ class SiteEnvironment(BaseModel):
     extinction_coeff: float
     # A typical night's transparency against a clear one (schema: transparency); None = clear.
     transparency: float | None = None
+    # How much of the moonless sky brightens toward the horizon (schema: van_rhijn_share);
+    # None = flat, and mu_dark is then the zenith sky wherever it is set.
+    van_rhijn_share: float | None = None
 
 class Profile(BaseModel):
     """A site and the three catalogues it owns.
@@ -300,6 +309,11 @@ class PresetFile(BaseModel):
                 _overlay(fragment.get("environment"), chosen.environment)
                 if filter_owner == telescope_owner:
                     _overlay(fragment.get("environment"), (chosen.sky or {}).get(telescope_key))
+                # Then whatever the selected camera measured through it, on top of
+                # its telescope's: a camera has its own stray light and red leak.
+                camera_owner, camera_key, _ = selection["camera"]
+                if filter_owner == camera_owner:
+                    _overlay(fragment.get("environment"), (chosen.sky or {}).get(camera_key))
             # Telescope-keyed: a filter's band-dependent efficiency belongs to
             # whichever telescope it was actually measured on, not to the filter
             # in the abstract — see FilterEntry.telescope's docstring. Its keys
@@ -309,6 +323,11 @@ class PresetFile(BaseModel):
                 _overlay(instrument.get("telescope"), telescope_override)
             # Camera-keyed the same way: the selected sensor's QE in this band.
             camera_owner, camera_key, _ = selection["camera"]
+            # And a `telescope` key may name a camera, laid over its telescope's: the
+            # throughput measured through one telescope-and-camera pair, where the
+            # camera's published band QE does not carry the difference (QUESTIONS.md 24).
+            if filter_owner == camera_owner:
+                _overlay(instrument.get("telescope"), (chosen.telescope or {}).get(camera_key))
             if filter_owner == camera_owner:
                 _overlay(instrument.get("camera"), (chosen.camera or {}).get(camera_key))
 
@@ -524,6 +543,26 @@ def _check_profile(source: Path, profile_id: str, profile: Profile) -> None:
                 f"{QUALIFIER!r} separates a profile from a key in a qualified name "
                 f"such as other/RedCat51, so neither may contain it."
             )
+
+    # A sky key names whose sky it is; one naming nothing in the profile would never
+    # be applied, and a name that is both a telescope and a camera could mean either.
+    for filter_id, entry in profile.filters.items():
+        for key in entry.sky or {}:
+            owners = [kind for kind, names in (("telescope", profile.telescopes), ("camera", profile.cameras))
+                      if key in names]
+            if len(owners) != 1:
+                raise PresetError(
+                    f"{source}: profile {profile_id!r}, filter {filter_id!r}: sky key {key!r} "
+                    + ("names both a telescope and a camera, so it could mean either."
+                       if owners else "names no telescope or camera of this profile, so it would never apply.")
+                )
+        # A telescope key may name a camera too (the pair's throughput), so one naming
+        # both is as ambiguous; one naming neither is `castor check`'s to report.
+        for key in entry.telescope or {}:
+            if key in profile.telescopes and key in profile.cameras:
+                raise PresetError(
+                    f"{source}: profile {profile_id!r}, filter {filter_id!r}: telescope key {key!r} "
+                    "names both a telescope and a camera, so it could mean either.")
 
     # A filter may correct the sky it looks through, but only where there is a sky
     # to correct. Silently dropping the value would leave a number in the file that

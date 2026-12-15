@@ -280,11 +280,45 @@ def calculate_zodiacal_brightness_nl(
     return cast(Numeric, b_zodi_at_reference_nl * shape)
 
 
+def van_rhijn_factor(
+    z_target_deg: Numeric,
+    extinction_coeff: float,
+    share: float | None = None,
+) -> Numeric:
+    """How much brighter the local moonless sky is at zenith angle Z than at the zenith.
+
+    Krisciunas & Schaefer (1991, PASP 103, 1033) eq. 2, the dark-sky term of the same
+    model the moonlight comes from:
+
+        B(Z) = B_zen 10^(-0.4 k (X - 1)) X,      X = (1 - 0.96 sin^2 Z)^-1/2
+
+    X is van Rhijn's (1921) path length through a thin emitting layer (airglow at
+    ~100 km) rather than through the whole atmosphere, so it stays finite at the
+    horizon; the exponential is that light's own extinction on its way down, with
+    the band's coefficient. Light pollution scattered in the lower atmosphere also
+    rises toward the horizon, so the whole local part is given this shape: 6,000
+    Lulin moonless frames brighten 0.6-0.9 mag from airmass 1.05 to 2.25 in g'r'i'z'
+    against 0.67 this predicts in r' (validation/QUESTIONS.md 23).
+
+    `share` is the fraction of the local sky that follows this shape, the rest held
+    flat. None or 0 returns 1, the flat sky the engine assumed before this existed
+    (physics.calculate_sky_background_rate explains why flat was the honest floor);
+    1 is KS91 as published.
+    """
+    if not share:
+        return np.ones_like(np.asarray(z_target_deg, dtype=float)) if np.ndim(z_target_deg) else 1.0
+    z = np.clip(z_target_deg, 0.0, 90.0)
+    X = 1.0 / np.sqrt(1.0 - 0.96 * np.sin(np.radians(z)) ** 2.0)
+    shaped = X * 10.0 ** (-0.4 * extinction_coeff * (X - 1.0))
+    return 1.0 + share * (shaped - 1.0)
+
+
 def apply_zodiacal_baseline(
     mu_dark: float,
     target_ra: float,
     target_dec: float,
     zodiacal_share: float | None = None,
+    local_factor: Numeric = 1.0,
 ) -> float:
     """`mu_dark`, completed with its zodiacal component if it has one.
 
@@ -301,13 +335,18 @@ def apply_zodiacal_baseline(
     `zodiacal_share` of `None` or `0` returns `mu_dark` unchanged — every
     profile without this measurement behaves exactly as before this function
     existed.
+
+    `local_factor` multiplies the local (airglow and light-pollution) part only,
+    from `van_rhijn_factor`; the zodiacal part keeps its own pointing dependence.
     """
-    if not zodiacal_share:
-        return mu_dark
-    ecl_lat = ecliptic_latitude(target_ra, target_dec)
     b_local_nl = 34.08 * (10.0 ** (0.4 * (22.5 - mu_dark)))
+    if not zodiacal_share:
+        if np.ndim(local_factor) == 0 and local_factor == 1.0:
+            return mu_dark
+        return 22.5 - 2.5 * np.log10(b_local_nl * local_factor / 34.08)
+    ecl_lat = ecliptic_latitude(target_ra, target_dec)
     b_zodi_nl = calculate_zodiacal_brightness_nl(ecl_lat, zodiacal_share, mu_dark)
-    return 22.5 - 2.5 * np.log10((b_local_nl + b_zodi_nl) / 34.08)
+    return 22.5 - 2.5 * np.log10((b_local_nl * local_factor + b_zodi_nl) / 34.08)
 
 
 def calculate_sky_brightness(
@@ -323,6 +362,7 @@ def calculate_sky_brightness(
     geometry: tuple | None = None,
     moon_scale: float = 1.0,
     moon_extinction_coeff: float | None = None,
+    van_rhijn_share: float | None = None,
 ) -> Numeric:
     """
     Calculate total sky surface brightness including lunar contribution.
@@ -334,6 +374,9 @@ def calculate_sky_brightness(
     `moon_extinction_coeff` is the V-band extinction KS91 was fitted with; None
     falls back to `extinction_coeff` (the band's own, as before it existed).
     `moon_scale` multiplies the scattered moonlight (1 = KS91 as published).
+
+    `van_rhijn_share` makes the local part brighten toward the horizon (see
+    `van_rhijn_factor`; `mu_dark` is then the zenith sky). None keeps it flat.
 
     `zodiacal_share` adds a third, pointing-dependent term on top of the moon
     and `mu_dark` — see `calculate_zodiacal_brightness_nl`. `None` (the default)
@@ -354,7 +397,8 @@ def calculate_sky_brightness(
     k_moon = extinction_coeff if moon_extinction_coeff is None else moon_extinction_coeff
     B_moon_nl = moon_scale * krisciunas_schaefer_1991(alpha, rho, z_moon, z_target, k_ext_v=k_moon)
 
-    mu_local = apply_zodiacal_baseline(mu_dark, target_ra, target_dec, zodiacal_share)
+    local_factor = van_rhijn_factor(z_target, extinction_coeff, van_rhijn_share)
+    mu_local = apply_zodiacal_baseline(mu_dark, target_ra, target_dec, zodiacal_share, local_factor)
     B_local_nl = 34.08 * (10.0 ** (0.4 * (22.5 - mu_local)))
 
     B_total = B_moon_nl + B_local_nl

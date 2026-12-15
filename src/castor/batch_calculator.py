@@ -70,6 +70,7 @@ def run_batch_calculation(request: schema.BatchObservationRequest) -> schema.Bat
         elevation=env.location.elevation_m,
         zodiacal_share=env.zodiacal_share,
         moon_scale=env.moon_scale, moon_extinction_coeff=env.moon_extinction_coeff,
+        van_rhijn_share=env.van_rhijn_share,
         geometry=geometry
     )
 

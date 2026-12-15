@@ -135,6 +135,7 @@
                 time_step_minutes: batch.time_step_minutes,
                 mu_dark: env.mu_dark,
                 zodiacal_share: env.zodiacal_share,
+                van_rhijn_share: env.van_rhijn_share,
                 moon_scale: env.moon_scale,
                 moon_extinction_coeff: env.moon_extinction_coeff,
                 transparency: env.transparency,
@@ -1126,15 +1127,17 @@
         bandSky = {};
     }
 
-    /* The chosen filter's sky as the selected telescope sees it: the band's own,
-       then whatever that telescope measured through it (FilterEntry.sky, keyed by
-       telescope like FilterEntry.telescope). One fragment, laid once, so lifting it
-       puts the site's numbers back rather than the previous telescope's. */
+    /* The chosen filter's sky as the selected telescope and camera see it: the band's
+       own, then whatever that telescope measured through it, then that camera
+       (FilterEntry.sky, keyed by telescope or camera). One fragment, laid once, so
+       lifting it puts the site's numbers back rather than the previous rig's. */
     function filterSky(entry) {
         var sky = {};
         if (entry && entry.environment) { Object.assign(sky, entry.environment); }
-        var own = ((entry && entry.sky) || {})[el('select-telescope').value];
-        if (own) { Object.assign(sky, own); }
+        var measured = (entry && entry.sky) || {};
+        [el('select-telescope').value, el('select-camera').value].forEach(function (key) {
+            if (measured[key]) { Object.assign(sky, measured[key]); }
+        });
         return sky;
     }
 
@@ -1159,6 +1162,8 @@
     function siteEnv(profile) {
         var env = Object.assign({}, profile.environment);
         if (env.transparency == null) { env.transparency = 1; }
+        // Nor does a site without one keep the last site's horizon brightening: its sky is flat.
+        if (env.van_rhijn_share === undefined) { env.van_rhijn_share = null; }
         return env;
     }
 
@@ -1206,8 +1211,27 @@
                nothing and the rig's own default stands in for a measurement. */
             var measured = ((entry && entry.telescope) || {})[telescopeId];
             if (measured) { applyFragment('instrument.telescope', measured); }
+            applyPairThroughput(profile, entry);
         }
         applyTypicalFwhm(profile);
+    }
+
+    /* A filter's telescope fragment may also be keyed by camera, laid over the telescope's
+       (castorCLI/presets.py, FilterEntry.telescope): the band's throughput as that pair
+       measured it. Only the throughput belongs to the pair, so this lays that one field,
+       from the telescope's own value up through the telescope's band value to the
+       camera's; a camera change then drops the previous camera's value and leaves the
+       rest of the telescope as the observer has it. */
+    function applyPairThroughput(profile, entry) {
+        var rig = ((profile && profile.telescopes) || {})[el('select-telescope').value];
+        var keyed = (entry && entry.telescope) || {};
+        var cameras = (profile && profile.cameras) || {};
+        if (!rig || !Object.keys(keyed).some(function (key) { return cameras[key]; })) { return; }
+        var throughput = {};
+        [rig.telescope, keyed[el('select-telescope').value], keyed[el('select-camera').value]].forEach(function (frag) {
+            if (frag && frag.optical_throughput != null) { throughput.optical_throughput = frag.optical_throughput; }
+        });
+        applyFragment('instrument.telescope', throughput);
     }
 
     /* The selected camera's own numbers, then its QE in the chosen filter's band,
@@ -1302,9 +1326,16 @@
                             layBandSky(filterSky(chosenFilter));
                         }
                     }
-                    // The camera's slice: its QE in the band already chosen.
+                    // The camera's slice: its QE in the band already chosen, and the
+                    // band's sky as this camera sees it.
                     if (kind === 'cameras') {
-                        applyCameraBand(profiles()[profileSelect.value], catalogue('filters')[el('select-filter').value]);
+                        var bandFilter = catalogue('filters')[el('select-filter').value];
+                        applyCameraBand(profiles()[profileSelect.value], bandFilter);
+                        applyPairThroughput(profiles()[profileSelect.value], bandFilter);
+                        if ((profiles()[profileSelect.value] || {}).environment) {
+                            liftBandSky();
+                            layBandSky(filterSky(bandFilter));
+                        }
                     }
                     collapseDetails(panel);
                 } else {

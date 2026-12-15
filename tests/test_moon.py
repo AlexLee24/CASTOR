@@ -258,3 +258,39 @@ def test_transparency_dims_the_target_not_the_sky():
     assert typical.budget.source_count_rate == pytest.approx(0.91 * clear.budget.source_count_rate, rel=1e-9)
     assert typical.budget.sky_count_rate == clear.budget.sky_count_rate
     assert typical.core.total_snr < clear.core.total_snr
+
+
+def test_van_rhijn_off_is_the_flat_sky_it_was():
+    """None or 0 changes nothing: every site without the measurement keeps a flat sky."""
+    from castor import moon as m
+    assert m.van_rhijn_factor(60.0, 0.07, None) == 1.0
+    assert m.van_rhijn_factor(60.0, 0.07, 0.0) == 1.0
+    npt.assert_allclose(m.van_rhijn_factor(np.array([0.0, 60.0]), 0.07, None), [1.0, 1.0])
+    assert m.apply_zodiacal_baseline(21.0, 10.0, 20.0, None) == 21.0
+
+
+def test_van_rhijn_is_ks91_eq2_as_published():
+    """B(Z) = B_zen 10^(-0.4 k (X-1)) X with X = (1 - 0.96 sin^2 Z)^-1/2 (KS91 eq. 2)."""
+    from castor import moon as m
+    X = 1.0 / np.sqrt(1.0 - 0.96 * np.sin(np.radians(60.0)) ** 2)
+    assert m.van_rhijn_factor(0.0, 0.07, 1.0) == pytest.approx(1.0)
+    assert m.van_rhijn_factor(60.0, 0.07, 1.0) == pytest.approx(X * 10 ** (-0.4 * 0.07 * (X - 1)))
+    # About 0.63 mag brighter at Z = 60 in r', the size Lulin's moonless frames show (QUESTIONS.md 23).
+    assert 2.5 * np.log10(m.van_rhijn_factor(60.0, 0.07, 1.0)) == pytest.approx(0.63, abs=0.02)
+    # Finite at the horizon, and a strongly extinguished band (u') brightens less.
+    assert np.isfinite(m.van_rhijn_factor(90.0, 0.07, 1.0))
+    assert m.van_rhijn_factor(60.0, 0.44, 1.0) < m.van_rhijn_factor(60.0, 0.07, 1.0)
+    # A share blends linearly with the flat sky.
+    assert m.van_rhijn_factor(60.0, 0.07, 0.5) == pytest.approx(1 + 0.5 * (m.van_rhijn_factor(60.0, 0.07, 1.0) - 1))
+
+
+def test_van_rhijn_brightens_only_the_local_part():
+    """The zodiacal part keeps its own pointing dependence; only airglow and light pollution
+    lengthen with the column."""
+    from castor import moon as m
+    factor = 1.5
+    local = 34.08 * 10 ** (0.4 * (22.5 - 21.26))
+    whole = 34.08 * 10 ** (0.4 * (22.5 - m.apply_zodiacal_baseline(21.26, 30.0, 16.0, 0.267)))
+    zodi = whole - local
+    shaped = 34.08 * 10 ** (0.4 * (22.5 - m.apply_zodiacal_baseline(21.26, 30.0, 16.0, 0.267, factor)))
+    assert shaped == pytest.approx(local * factor + zodi)
