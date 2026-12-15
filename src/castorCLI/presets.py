@@ -195,6 +195,10 @@ class FilterEntry(_NamedEntry):
     # over the telescope's: SLT's two cameras see moonless skies up to 0.46 mag apart
     # in z' (QUESTIONS.md 23). The fallback runs camera, telescope, band, site.
     sky: dict[str, BandSky] | None = None
+    # A `telescope` key may also name a camera, laid over the telescope's entry the same
+    # way: the band's throughput as one telescope-and-camera pair measured it. SLT's two
+    # cameras differ by 0.06-0.41 mag in g'r'i'z' beyond their published band QE
+    # (QUESTIONS.md 24). The fallback runs camera, telescope, the telescope's own value.
     telescope: dict[str, BandTelescope] | None = None
     # Keyed by camera catalogue key, like `telescope`: the selected camera's QE in this band.
     camera: dict[str, BandCamera] | None = None
@@ -319,6 +323,11 @@ class PresetFile(BaseModel):
                 _overlay(instrument.get("telescope"), telescope_override)
             # Camera-keyed the same way: the selected sensor's QE in this band.
             camera_owner, camera_key, _ = selection["camera"]
+            # And a `telescope` key may name a camera, laid over its telescope's: the
+            # throughput measured through one telescope-and-camera pair, where the
+            # camera's published band QE does not carry the difference (QUESTIONS.md 24).
+            if filter_owner == camera_owner:
+                _overlay(instrument.get("telescope"), (chosen.telescope or {}).get(camera_key))
             if filter_owner == camera_owner:
                 _overlay(instrument.get("camera"), (chosen.camera or {}).get(camera_key))
 
@@ -547,6 +556,13 @@ def _check_profile(source: Path, profile_id: str, profile: Profile) -> None:
                     + ("names both a telescope and a camera, so it could mean either."
                        if owners else "names no telescope or camera of this profile, so it would never apply.")
                 )
+        # A telescope key may name a camera too (the pair's throughput), so one naming
+        # both is as ambiguous; one naming neither is `castor check`'s to report.
+        for key in entry.telescope or {}:
+            if key in profile.telescopes and key in profile.cameras:
+                raise PresetError(
+                    f"{source}: profile {profile_id!r}, filter {filter_id!r}: telescope key {key!r} "
+                    "names both a telescope and a camera, so it could mean either.")
 
     # A filter may correct the sky it looks through, but only where there is a sky
     # to correct. Silently dropping the value would leave a number in the file that

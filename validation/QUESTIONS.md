@@ -1049,6 +1049,98 @@ change with the night splits above. A seasonal term (DU934P's summer) would be t
 brighter (solar maximum airglow, light pollution or old calibration) is open; this change only stops
 averaging it in.
 
+## 24. 2026-12 full review: per-camera throughput, two gain faults — CLOSED
+
+Every Lulin value in presets.json checked against all the frames: 21,551 sky frames (`lulin_recent.py
+measure`) and 24,371 frame zero points against Pan-STARRS DR2 (`lulin_recent.py zp`, 3-FWHM aperture,
+PS1 12-19 mag, per-star S/N > 30), 2024-03..2026-12, LOT/Sophia, SLT/DU934P and SLT/DZ936; plus
+Kinder's AutoPhOT tables (u', limits) and the LOT pipeline's zero points. Judged as in question 23:
+night splits 70/30 and 60/40, time-ordered as the score, 5 random seeds per ratio as a check, every
+"before" refit on the same training nights.
+
+**Two gain faults in the frames, not the engine.**
+- *Gain 2.0 is wrong.* The photon-transfer slope of every frame headed 2.0 e-/ADU gives 1.0 (BUNIT adu)
+  or 0.5 (BUNIT electron), against 0.93-0.97 x the header on every other frame; their sky reads
+  0.4-0.6 mag and their zero point 0.7 mag off. 1,280 frames (both telescopes 2024-03/04, DU934P
+  2026-05..09). `lulin_recent.py` skips them (`BAD_GAINS`).
+- *DZ936 frames headed 1.088 are 0.95.* 2025-12..2026-11-06; photon transfer matches the 0.95 frames,
+  and the zero point steps 0.12-0.15 mag at 2026-11-06/07 where the header changes (1.088/0.95 = 0.147
+  mag). Read as 0.95 in both units (`TRUE_GAIN`). The `readout_saturation_level` values were already
+  right. This matters to anyone using those headers, Kinder's pipeline included.
+
+**Throughput: per camera, each camera's last 12 months.** Measured minus CASTOR's typical-night zero
+point (clear x 0.91, measured k), median of nightly medians. DU934P's zero point rose 0.12-0.14 mag/yr
+in g'r'i'z' over 2024-26 (Theil-Sen, nightly medians, 218-280 nights); Sophia and DZ936 are flat within
+their errors. So a window, and per camera. Frame-weighted median |residual| on test nights:
+
+| model (fit on training nights) | time 70/30 | time 60/40 | random 70/30, 5 seeds | random 60/40 |
+|---|---|---|---|---|
+| presets before (#64) | 0.092 | 0.088 | 0.097 | 0.095 |
+| old method: per telescope, change only past 0.15 | 0.092 | 0.082 | 0.097 | 0.095 |
+| per telescope, every year | 0.154 | 0.147 | 0.067 | 0.066 |
+| per camera, every year | 0.036 | 0.069 | 0.059 | 0.057 |
+| **per camera, last 12 months (shipped)** | **0.024** | **0.045** | **0.057** | 0.055 |
+| per camera, last 6 months | 0.028 | 0.052 | 0.056 | 0.055 |
+
+Per camera and band (time 70/30) the shipped fit is as good or better in 11 of 12 groups; Sophia i'
+(98 frames) is 0.049 against 0.028. The mean over the 12 groups falls from 0.104 to 0.032.
+`FilterEntry.telescope` may now be keyed by a camera, laid over the telescope's (as `sky` already was).
+The telescope's value comes from its current camera (LOT from Sophia, SLT from DZ936); DU934P keeps
+its own where it differs by more than 0.05 mag, which is every band:
+
+| band | LOT (Sophia) | SLT (DZ936) | SLT_DU934P |
+|---|---|---|---|
+| g' | 0.313 → 0.350 (+0.121 mag, 106 nights) | 0.404 → 0.435 (+0.081, 93) | 0.460 (+0.141, 89) |
+| r' | 0.568 → 0.543 (−0.048, 133) | 0.565 → 0.558 (−0.014, 101) | 0.611 (+0.085, 93) |
+| i' | 0.312 → 0.308 (−0.014, 53) | 0.438 → 0.424 (−0.035, 93) | 0.522 (+0.191, 82) |
+| z' | 0.075 → 0.077 (+0.026, 43) | 0.251 → 0.217 (−0.157, 88) | 0.316 (+0.249, 77) |
+
+u' has no PS1 magnitude: AutoPhOT's u' zero points on DZ936 (14 nights) sit +0.05 mag from CASTOR's
+typical night, so SLT's 0.39 stands; LOT u' has one night (−0.28) and stays. The aperture zero points
+sit +0.005..+0.056 mag above AutoPhOT's PSF ones on the same DZ936 frames, a systematic of about
+±0.03 the factors carry.
+
+**The sky follows.** Implied sky moves by 2.5 log10 of the throughput ratio, so `fit` runs throughput
+then sky (every year, van Rhijn share 1, as question 23 chose). With DU934P's throughput its own, SLT's
+two cameras' moonless skies agree within 0.1 mag in u'r'i'z' (i' 20.46 / 20.54, z' 19.19 / 19.17):
+question 23's 0.15-0.30 mag "DZ936 sees a darker sky" was DU934P's throughput. Moonless / moonlit
+median |residual|, under the new throughput:
+
+| model (fit on training nights) | time 70/30 | time 60/40 | random 70/30 | random 60/40 |
+|---|---|---|---|---|
+| flat, per telescope (pre-#64 method) | 0.238 / 0.256 | 0.278 / 0.259 | 0.238 / 0.254 | 0.250 / 0.257 |
+| **van Rhijn, per telescope (shipped)** | **0.192 / 0.232** | **0.212 / 0.214** | **0.192 / 0.223** | **0.195 / 0.222** |
+| van Rhijn, per camera (#64) | 0.210 / 0.233 | 0.212 / 0.214 | 0.197 / 0.224 | 0.200 / 0.221 |
+| van Rhijn, per camera, last 12 months | 0.215 / 0.239 | 0.221 / 0.222 | 0.198 / 0.223 | 0.202 / 0.221 |
+
+So the camera-keyed skies go (`fit --camera-tolerance 0.15` reproduces the file; the key stays
+available). Shipped zenith skies: `sky.LOT` u' 23.24, g' 22.09, r' 21.17, i' 20.41, z' 19.26;
+`sky.SLT` u' 22.97, i' 20.47, z' 19.18, g' and r' on the band's 21.79 / 21.26.
+
+**Checked and left.**
+- *van Rhijn share* 1: 1.25 is better on time splits by ≤ 0.01, worse on random ones.
+- *zodiacal_share*: zero is mixed on time splits and worse on random ones.
+- *moon_scale*: a refit (u' 0.55, g' 1.25, r' 0.8, i' 0.8, z' 0.65) is worse on test nights, by median
+  or by median |residual| (the moonlit residuals are bimodal).
+- *moon_extinction_coeff* 0.17: best of 0.10-0.25.
+- *extinction*: within-night slopes over 484 nights give LOT g' 0.148, r' 0.076; SLT g' 0.143, r' 0.079,
+  i' 0.045, z' 0.044 (r' 0.116 in 2026 on DU934P). Fitted on training nights they score
+  0.0079 / 0.0086 against the presets' 0.0078 / 0.0089 (time 70/30 / 60/40): no better, so kept.
+- *transparency* 0.91: the throughputs above are measured against it, so they absorb it.
+- *median_fwhm*: LOT 1.63", SLT 2.37" (both cameras) over all zero-point frames; the presets' 1.6 / 2.3.
+- *Pixel scale*: LOT 0.3841, DZ936 0.7895, DU934P 0.7604"/px from the frames, the focal lengths' to 0.1%.
+- *Gain/read noise*: photon transfer agrees with the headers (0.93-0.97x, the flat-field deflation)
+  except the two faults above. Dark current and full well cannot be tested on science frames.
+
+**Limits.** CASTOR's 5σ point-source limit minus AutoPhOT's `limiting_mag_5s2n` on the same 1,104
+unsubtracted frames, at each frame's measured FWHM: +0.38 mag under #64's presets, +0.43 under
+these (DZ936 g' +0.44, r' +0.52, i' +0.71, z' +0.44, u' +0.02). The two define the limit differently
+(CASTOR an optimal aperture on a known position, AutoPhOT injected-source recovery), so this is a
+definition offset to report, not to fit.
+
+**Who can close what is left.** Rerun `zp` and `fit --zp` as nights accumulate: DU934P's rise is the
+fastest-moving number here. Why DU934P brightened (a coating, a window, a reflattening) is open.
+
 ## Traps
 
 Not open questions. Recorded because each one looks like a source and is not, and

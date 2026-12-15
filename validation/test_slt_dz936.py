@@ -101,16 +101,18 @@ def test_dz936_read_noise_is_the_measured_one(shipped):
 
 
 @pytest.mark.parametrize("band", BANDS)
-def test_dz936_band_response_is_not_in_presets_yet(shipped, band):
-    """Recorded, asserted as absent, so it cannot arrive silently.
-
-    presets.json keys band throughput by telescope only. Putting the DZ936's
-    measured response there would also move every DU934P prediction. If this
-    fails, the file has learned to key by camera: replace this test with one
-    asserting the values."""
-    dz936 = _resolved(shipped, band, "SLT_DZ936")["instrument"]
-    du934p = _resolved(shipped, band, "SLT_DU934P")["instrument"]
-    assert dz936["telescope"]["optical_throughput"] == du934p["telescope"]["optical_throughput"]
+def test_each_slt_camera_has_its_own_band_response(shipped, band):
+    """The file now keys band throughput by camera (QUESTIONS.md 24). DZ936, SLT's camera now, sets
+    the telescope's value; DU934P carries its own, stronger in g'r'i'z' by 0.06-0.41 mag. u' rests
+    on DZ936 alone (AutoPhOT, QUESTIONS.md 21), so there they share one."""
+    dz936 = _resolved(shipped, band, "SLT_DZ936")["instrument"]["telescope"]["optical_throughput"]
+    du934p = _resolved(shipped, band, "SLT_DU934P")["instrument"]["telescope"]["optical_throughput"]
+    slt = shipped.profile(PROFILE).filters[FILTER_OF[band]].telescope["SLT"].optical_throughput
+    assert dz936 == slt
+    if band == "u":
+        assert du934p == dz936
+    else:
+        assert 0.05 < 2.5 * math.log10(du934p / dz936) < 0.45
 
 
 def test_the_band_response_gap_is_largest_in_z_and_u():

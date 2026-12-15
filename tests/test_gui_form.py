@@ -154,6 +154,29 @@ def test_a_bands_sky_does_not_follow_into_another_site(shipped):
     for index, move in enumerate(moves):
         assert_sent_as_resolved(sent[3 * index + 2], shipped.resolve(move[2]), move)
 
+def test_a_pairs_throughput_follows_the_camera_and_the_filter():
+    """A filter's throughput keyed by camera (FilterEntry.telescope): every band under each SLT
+    camera, chosen camera-first and filter-first, and back to a camera with no key of its own,
+    which must not keep the last camera's value (QUESTIONS.md 24). g' gets a DU934P key here
+    whatever the shipped file holds, so the test does not depend on it."""
+    document = presets.document()
+    document["profiles"]["lulin"]["filters"]["Sloan_g"]["telescope"].setdefault("SLT_DU934P", {"optical_throughput": 0.5})
+    catalogue = presets.PresetFile.model_validate(document)
+    steps, expected, last = [select("profile", "lulin"), select("telescope", "SLT")], [], None
+    for camera in ("SLT_DU934P", "SLT_DZ936", "SLT_U9000", "SLT_DU934P"):
+        for optic_filter in catalogue.profiles["lulin"].filters:
+            steps.append(select("camera", camera))
+            expected.append((len(steps), catalogue.resolve("lulin", "SLT", camera, last)))
+            steps.append(select("filter", optic_filter))
+            expected.append((len(steps), catalogue.resolve("lulin", "SLT", camera, optic_filter)))
+            last = optic_filter
+    sent = drive(document, steps)
+    for index, fragment in expected:
+        assert_sent_as_resolved(sent[index], fragment, steps[index - 1])
+    g_du934p = catalogue.resolve("lulin", "SLT", "SLT_DU934P", "Sloan_g")["instrument"]["telescope"]
+    assert g_du934p["optical_throughput"] == document["profiles"]["lulin"]["filters"]["Sloan_g"]["telescope"]["SLT_DU934P"]["optical_throughput"]
+
+
 # ==========================================
 # A hardware family from another file
 # ==========================================
@@ -199,7 +222,7 @@ def test_a_loaded_sky_stays_when_a_family_is_chosen(with_family):
 
     request = drive(document, [{"load": opening}, select("profile", "backyard")])[-1]
 
-    assert request["environment"]["mu_dark"] == opening["environment"]["mu_dark"] == 21.2
+    assert request["environment"]["mu_dark"] == opening["environment"]["mu_dark"] == 21.17
     assert request["environment"]["zodiacal_share"] == 0.267
 
 def test_a_loaded_null_clears_the_field_instead_of_keeping_the_last_value(shipped):

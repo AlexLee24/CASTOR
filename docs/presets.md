@@ -98,6 +98,16 @@ selected telescope's `sky` entry, then the selected camera's, so a value falls b
 camera → telescope → band → site. A key must name exactly one telescope or camera of
 the profile; anything else is refused at load.
 
+**A filter's `telescope` may also be keyed by camera**, laid over the telescope's
+entry: the band's throughput as that telescope-and-camera pair measured it, where the
+camera's published band QE does not carry the whole difference. SLT's DZ936 and DU934P
+read up to 0.3 mag apart in i'z' beyond their band QE (validation/QUESTIONS.md 24).
+The throughput falls back camera → telescope → the telescope's own value. A key
+naming both a telescope and a camera is refused at load; one naming neither is
+reported by `castor check`. A host that lays the filter's fragments itself (Kinder's
+`etc.js`) must lay the camera's after the telescope's and re-lay it when the camera
+changes.
+
 **A filter may also give a camera's QE in its band**, keyed by camera id the same
 way (`"camera": {"SLT_DZ936": {"quantum_efficiency": 0.33}}`). A CCD's QE is not
 flat across u' to z': SLT's BV sensor runs from 0.19 to 0.95 across those bands

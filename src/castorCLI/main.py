@@ -465,11 +465,11 @@ def check_file(catalogue: presets.PresetFile) -> tuple[int, list[str]]:
     for profile_id, profile in catalogue.profiles.items():
         telescope_ids = set(profile.telescopes)
 
-        # An override keyed by a telescope this profile does not have applies to
-        # nothing, and nothing in the file's own shape says so.
+        # An override keyed by a telescope (or, for a pair's throughput, a camera) this
+        # profile does not have applies to nothing, and nothing in the file's own shape says so.
         for filter_id, entry in profile.filters.items():
             for telescope_id in (entry.telescope or {}):
-                if telescope_id not in telescope_ids:
+                if telescope_id not in telescope_ids and telescope_id not in set(profile.cameras):
                     problems.append(
                         f"{profile_id}: filter {filter_id!r} overrides telescope "
                         f"{telescope_id!r}, which this profile does not list — it applies to nothing"

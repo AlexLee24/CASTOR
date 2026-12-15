@@ -121,22 +121,19 @@
             "moon_scale": 0.84
           },
           "sky": {
-            "SLT": {
-              "mu_dark": 21.11
-            },
             "LOT": {
-              "mu_dark": 21.2
-            },
-            "SLT_DZ936": {
-              "mu_dark": 21.26
+              "mu_dark": 21.17
             }
           },
           "telescope": {
             "LOT": {
-              "optical_throughput": 0.568
+              "optical_throughput": 0.543
             },
             "SLT": {
-              "optical_throughput": 0.565
+              "optical_throughput": 0.558
+            },
+            "SLT_DU934P": {
+              "optical_throughput": 0.611
             }
           },
           "camera": {
@@ -163,10 +160,10 @@
           },
           "sky": {
             "SLT": {
-              "mu_dark": 22.95
+              "mu_dark": 22.97
             },
             "LOT": {
-              "mu_dark": 23.21
+              "mu_dark": 23.24
             }
           },
           "telescope": {
@@ -201,19 +198,19 @@
             "moon_scale": 1.2
           },
           "sky": {
-            "SLT": {
-              "mu_dark": 21.74
-            },
-            "SLT_DZ936": {
-              "mu_dark": 21.88
+            "LOT": {
+              "mu_dark": 22.09
             }
           },
           "telescope": {
             "LOT": {
-              "optical_throughput": 0.313
+              "optical_throughput": 0.35
             },
             "SLT": {
-              "optical_throughput": 0.404
+              "optical_throughput": 0.435
+            },
+            "SLT_DU934P": {
+              "optical_throughput": 0.46
             }
           },
           "camera": {
@@ -241,21 +238,21 @@
           },
           "sky": {
             "LOT": {
-              "mu_dark": 20.39
+              "mu_dark": 20.41
             },
             "SLT": {
-              "mu_dark": 20.26
-            },
-            "SLT_DZ936": {
-              "mu_dark": 20.42
+              "mu_dark": 20.47
             }
           },
           "telescope": {
             "LOT": {
-              "optical_throughput": 0.312
+              "optical_throughput": 0.308
             },
             "SLT": {
-              "optical_throughput": 0.438
+              "optical_throughput": 0.424
+            },
+            "SLT_DU934P": {
+              "optical_throughput": 0.522
             }
           },
           "camera": {
@@ -282,21 +279,21 @@
           },
           "sky": {
             "LOT": {
-              "mu_dark": 19.11
+              "mu_dark": 19.26
             },
             "SLT": {
-              "mu_dark": 18.96
-            },
-            "SLT_DZ936": {
-              "mu_dark": 19.26
+              "mu_dark": 19.18
             }
           },
           "telescope": {
             "LOT": {
-              "optical_throughput": 0.075
+              "optical_throughput": 0.077
             },
             "SLT": {
-              "optical_throughput": 0.251
+              "optical_throughput": 0.217
+            },
+            "SLT_DU934P": {
+              "optical_throughput": 0.316
             }
           },
           "camera": {

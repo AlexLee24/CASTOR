@@ -151,7 +151,7 @@ def test_a_site_fills_in_its_sky_and_location(shipped):
     assert environment["extinction_coeff"] == 0.07               # r', measured
     assert shipped.profile("lulin").environment.mu_dark == 21.5
     assert shipped.profile("lulin").filters["Sloan_r"].environment.mu_dark == 21.26  # r', local only
-    assert environment["mu_dark"] == 21.2                        # r' on LOT (the default), its zenith sky
+    assert environment["mu_dark"] == 21.17                       # r' on LOT (the default), its zenith sky
     assert environment["van_rhijn_share"] == 1.0                 # brightening toward the horizon
     assert environment["zodiacal_share"] == 0.267                # r'
     assert environment["moon_extinction_coeff"] == 0.17          # KS91's V, not r's 0.07
@@ -295,9 +295,9 @@ def test_a_filter_without_a_measurement_leaves_the_site_values_alone(shipped):
     borrowed-telescope tests below.
     """
     fragment = shipped.resolve("lulin", optic_filter="Sloan_z")  # LOT is the default
-    assert fragment["environment"]["mu_dark"] == 19.11                 # z' on LOT, its own sky
+    assert fragment["environment"]["mu_dark"] == 19.26                 # z' on LOT, its own sky
     assert fragment["environment"].get("zodiacal_share") is None       # never split
-    assert fragment["instrument"]["telescope"]["optical_throughput"] == 0.075
+    assert fragment["instrument"]["telescope"]["optical_throughput"] == 0.077
 
 
 def test_every_lulin_band_carries_its_own_extinction(shipped):
@@ -511,7 +511,7 @@ def test_a_borrowed_filter_keeps_its_throughput_for_its_own_telescope(shipped):
     with_lot = shipped.resolve("vlt", telescope="lulin/LOT", optic_filter="lulin/Sloan_r")
     with_vlt = shipped.resolve("vlt", optic_filter="lulin/Sloan_r")
 
-    assert with_lot["instrument"]["telescope"]["optical_throughput"] == 0.568
+    assert with_lot["instrument"]["telescope"]["optical_throughput"] == 0.543
     assert with_vlt["instrument"]["telescope"]["optical_throughput"] == (
         shipped.profile("vlt").telescopes["VLT"].telescope.optical_throughput)
 
@@ -611,11 +611,11 @@ def test_a_band_qe_must_be_a_fraction(tmp_path):
 
 def test_a_bands_sky_is_the_selected_telescopes(shipped):
     """FilterEntry.sky: one band, two telescopes on one mountain, two moonless skies.
-    SLT's zenith r' is 0.09 mag brighter than LOT's (QUESTIONS.md 23); the moon, the zodiacal split
-    and the extinction are the band's and shared."""
+    LOT's zenith r' is its own; SLT's is within 0.05 of the band's and uses it (QUESTIONS.md 24). The
+    moon, the zodiacal split and the extinction are the band's and shared."""
     lot = shipped.resolve("lulin", "LOT", optic_filter="Sloan_r")["environment"]
     slt = shipped.resolve("lulin", "SLT", optic_filter="Sloan_r")["environment"]
-    assert lot["mu_dark"] == 21.2 and slt["mu_dark"] == 21.11
+    assert lot["mu_dark"] == 21.17 and slt["mu_dark"] == 21.26
     assert lot["moon_scale"] == slt["moon_scale"] == 0.84
     assert lot["zodiacal_share"] == slt["zodiacal_share"] == 0.267
     assert lot["extinction_coeff"] == slt["extinction_coeff"] == 0.07
@@ -634,21 +634,26 @@ def test_a_telescope_without_a_measured_sky_keeps_the_bands(tmp_path):
 
 
 def test_a_camera_without_a_measured_sky_keeps_its_telescopes(shipped):
-    """SLT's sky is DU934P's within 0.1 mag in every band, and the two cameras agree on u',
-    so these run under SLT's own sky."""
-    assert shipped.resolve("lulin", "SLT", "SLT_DU934P", "Sloan_r")["environment"]["mu_dark"] == 21.11
-    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_u")["environment"]["mu_dark"] == 22.95
+    """With the throughput per camera, SLT's two cameras see the same sky within 0.1 mag in every
+    band (QUESTIONS.md 24), so both run under SLT's own sky, or the band's where SLT's is within 0.05."""
+    assert shipped.resolve("lulin", "SLT", "SLT_DU934P", "Sloan_r")["environment"]["mu_dark"] == 21.26
+    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_u")["environment"]["mu_dark"] == 22.97
 
 
-def test_a_bands_sky_is_the_selected_cameras(shipped):
-    """FilterEntry.sky keyed by camera, laid over the telescope's: SLT's BV DZ936 sees a z' sky
-    0.30 mag fainter than SLT's, which is its deep-depletion DU934P's (QUESTIONS.md 23). A
-    camera with no sky of its own (DU934P, U9000) gets SLT's."""
-    def mu(camera):
-        return shipped.resolve("lulin", "SLT", camera, "Sloan_z")["environment"]["mu_dark"]
-    assert (mu("SLT_DZ936"), mu("SLT_DU934P"), mu("SLT_U9000")) == (19.26, 18.96, 18.96)
+def test_a_bands_sky_may_be_the_selected_cameras(tmp_path):
+    """FilterEntry.sky keyed by camera, laid over the telescope's. Lulin ships none since QUESTIONS.md
+    24: SLT's cameras' sky differences in QUESTIONS.md 23 were DU934P's throughput. A camera with no
+    sky of its own gets its telescope's."""
+    doc = presets.document()
+    doc["profiles"]["lulin"]["filters"]["Sloan_z"]["sky"]["SLT_DZ936"] = {"mu_dark": 19.5}
+    path = tmp_path / "presets.json"
+    path.write_text(json.dumps(doc))
+    catalogue = presets.load(path)
+    def mu(camera, band="Sloan_z"):
+        return catalogue.resolve("lulin", "SLT", camera, band)["environment"]["mu_dark"]
+    assert (mu("SLT_DZ936"), mu("SLT_DU934P"), mu("SLT_U9000")) == (19.5, 19.18, 19.18)
     # A band the camera has no sky of its own in falls back to the telescope's.
-    assert shipped.resolve("lulin", "SLT", "SLT_DZ936", "Sloan_u")["environment"]["mu_dark"] == 22.95
+    assert mu("SLT_DZ936", "Sloan_u") == 22.97
 
 
 @pytest.mark.parametrize("key, message", [("Nowhere", "names no telescope or camera"),
@@ -662,6 +667,38 @@ def test_a_sky_key_must_name_one_telescope_or_camera(tmp_path, key, message):
     path = tmp_path / "presets.json"
     path.write_text(json.dumps(doc))
     with pytest.raises(presets.PresetError, match=message):
+        presets.load(path)
+
+
+def test_a_bands_throughput_may_be_the_selected_cameras(tmp_path):
+    """FilterEntry.telescope keyed by camera, laid over the telescope's: the band's throughput as
+    that telescope-and-camera pair measured it (QUESTIONS.md 24). Another camera on the same
+    telescope keeps the telescope's value, and the other telescope never sees the camera's."""
+    doc = presets.document()
+    lulin = doc["profiles"]["lulin"]
+    entry = lulin["filters"]["Sloan_g"]["telescope"]
+    entry["SLT_U9000"] = {"optical_throughput": 0.123}
+    path = tmp_path / "presets.json"
+    path.write_text(json.dumps(doc))
+    catalogue = presets.load(path)
+
+    def throughput(telescope, camera):
+        return catalogue.resolve("lulin", telescope, camera, "Sloan_g")["instrument"]["telescope"]["optical_throughput"]
+
+    assert throughput("SLT", "SLT_U9000") == 0.123
+    assert throughput("SLT", "SLT_DZ936") == entry["SLT"]["optical_throughput"]
+    assert throughput("LOT", "Sophia") == entry["LOT"]["optical_throughput"]
+
+
+def test_a_throughput_key_naming_a_telescope_and_a_camera_is_refused(tmp_path):
+    doc = presets.document()
+    lulin = doc["profiles"]["lulin"]
+    lulin["telescopes"]["Both"] = lulin["telescopes"]["LOT"]
+    lulin["cameras"]["Both"] = lulin["cameras"]["Sophia"]
+    lulin["filters"]["Sloan_r"]["telescope"]["Both"] = {"optical_throughput": 0.5}
+    path = tmp_path / "presets.json"
+    path.write_text(json.dumps(doc))
+    with pytest.raises(presets.PresetError, match="names both a telescope and a camera"):
         presets.load(path)
 
 

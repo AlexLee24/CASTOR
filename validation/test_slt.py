@@ -11,6 +11,7 @@ that — the ordering, which survives, and the absence of the values, which must
 The per-band k presets.json does carry came from a later night that rose and
 set through the meridian (slt_dz936.py), and test_slt_dz936.py pins those.
 """
+import math
 import pytest
 
 import slt
@@ -248,10 +249,14 @@ def test_the_committed_zero_points_reproduce_the_degeneracy():
 # ==========================================
 
 @pytest.mark.parametrize("band", BANDS_2026)
-def test_griz_are_the_2026_measurement(shipped, band):
+def test_griz_agree_with_the_2026_measurement(shipped, band):
+    """slt_2026.py's one or two nights per camera were the presets until QUESTIONS.md 24 measured
+    each camera over a year of nights. Each camera's value now agrees with its own 2026 night within
+    0.2 mag, which the cameras' mean they used to share did not (DU934P i' was 0.19 mag low)."""
     for camera in ("SLT_DU934P", "SLT_DZ936"):
         resolved = shipped.resolve(PROFILE, telescope="SLT", camera=camera, optic_filter=slt.FILTER_OF[band])
-        assert resolved["instrument"]["telescope"]["optical_throughput"] == pytest.approx(slt_2026.preset_value(band), abs=0.002)
+        ratio = resolved["instrument"]["telescope"]["optical_throughput"] / slt_2026.SLT_OPTICS_2026[band][camera]
+        assert abs(2.5 * math.log10(ratio)) < 0.2
 
 
 def test_the_cameras_agree_in_g_once_each_has_its_own_qe():

@@ -1211,8 +1211,27 @@
                nothing and the rig's own default stands in for a measurement. */
             var measured = ((entry && entry.telescope) || {})[telescopeId];
             if (measured) { applyFragment('instrument.telescope', measured); }
+            applyPairThroughput(profile, entry);
         }
         applyTypicalFwhm(profile);
+    }
+
+    /* A filter's telescope fragment may also be keyed by camera, laid over the telescope's
+       (castorCLI/presets.py, FilterEntry.telescope): the band's throughput as that pair
+       measured it. Only the throughput belongs to the pair, so this lays that one field,
+       from the telescope's own value up through the telescope's band value to the
+       camera's; a camera change then drops the previous camera's value and leaves the
+       rest of the telescope as the observer has it. */
+    function applyPairThroughput(profile, entry) {
+        var rig = ((profile && profile.telescopes) || {})[el('select-telescope').value];
+        var keyed = (entry && entry.telescope) || {};
+        var cameras = (profile && profile.cameras) || {};
+        if (!rig || !Object.keys(keyed).some(function (key) { return cameras[key]; })) { return; }
+        var throughput = {};
+        [rig.telescope, keyed[el('select-telescope').value], keyed[el('select-camera').value]].forEach(function (frag) {
+            if (frag && frag.optical_throughput != null) { throughput.optical_throughput = frag.optical_throughput; }
+        });
+        applyFragment('instrument.telescope', throughput);
     }
 
     /* The selected camera's own numbers, then its QE in the chosen filter's band,
@@ -1312,6 +1331,7 @@
                     if (kind === 'cameras') {
                         var bandFilter = catalogue('filters')[el('select-filter').value];
                         applyCameraBand(profiles()[profileSelect.value], bandFilter);
+                        applyPairThroughput(profiles()[profileSelect.value], bandFilter);
                         if ((profiles()[profileSelect.value] || {}).environment) {
                             liftBandSky();
                             layBandSky(filterSky(bandFilter));
